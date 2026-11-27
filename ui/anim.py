@@ -53,30 +53,31 @@ def chain_animation(disp_list, labels, base=None, scale=1.0, height=430, title=N
 
 
 def mode_shape_animation(modes, freqs_hz, dof_labels, title="Mode shapes", n_frames=24):
-    """Bar-style animated mode shapes for a lumped system (one subplot trace per mode)."""
+    """One panel per mode: each DOF is a dot on its own level, swinging left/right with the mode shape."""
+    from plotly.subplots import make_subplots
     n_dof, n_modes = modes.shape
     phases = np.linspace(0, 2 * np.pi, n_frames, endpoint=False)
-    xs = np.arange(n_dof)
+    ys = np.arange(n_dof)
 
     def data(ph):
         out = []
         for j in range(n_modes):
-            y = modes[:, j] * np.cos(ph)
-            out.append(go.Scatter(x=xs + j * (n_dof + 1), y=y, mode="lines+markers",
-                                  marker=dict(size=16, color=PALETTE[j % len(PALETTE)]),
-                                  line=dict(width=3, color=PALETTE[j % len(PALETTE)]),
-                                  name=f"Mode {j+1}: {freqs_hz[j]:.2f} Hz"))
+            x = modes[:, j] * np.cos(ph)
+            col = PALETTE[j % len(PALETTE)]
+            out.append(go.Scatter(x=x, y=ys, mode="lines+markers", marker=dict(size=18, color=col),
+                                  line=dict(width=3, color=col), showlegend=False, hoverinfo="skip"))
         return out
 
-    fig = go.Figure(data=data(0), frames=[go.Frame(data=data(p)) for p in phases])
-    ticks, labels = [], []
+    fig = make_subplots(rows=1, cols=n_modes, shared_yaxes=True, horizontal_spacing=0.04,
+                        subplot_titles=[f"Mode {j+1} · {freqs_hz[j]:.2f} Hz" for j in range(n_modes)])
+    for j, tr in enumerate(data(0)):
+        fig.add_trace(tr, row=1, col=j + 1)
+    fig.frames = [go.Frame(data=data(p), traces=list(range(n_modes))) for p in phases]
     for j in range(n_modes):
-        for i in range(n_dof):
-            ticks.append(i + j * (n_dof + 1))
-            labels.append(dof_labels[i])
-    fig.update_xaxes(tickvals=ticks, ticktext=labels, tickangle=-30)
-    fig.update_yaxes(range=[-1.25, 1.25], title_text="normalised amplitude")
-    fig_layout(fig, title, height=400)
+        fig.update_xaxes(range=[-1.3, 1.3], showticklabels=False, zeroline=True, zerolinecolor="#BBB", row=1, col=j + 1)
+    fig.update_yaxes(tickvals=list(ys), ticktext=dof_labels, range=[-0.6, n_dof - 0.4])
+    fig_layout(fig, None, height=320, legend_top=False)
+    fig.update_layout(margin=dict(t=40, b=60))
     play_button_layout(fig, 60)
     return fig
 

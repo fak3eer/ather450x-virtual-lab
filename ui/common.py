@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -25,7 +26,7 @@ h3 {font-size: 1.1rem !important;}
 .headline b {color:#0B6E4F;}
 .unit-tag {display:inline-block; background:#EEF2F8; color:#2F5DA8; border-radius:4px; padding:1px 7px;
   font-size:.75rem; font-weight:600; margin-right:6px;}
-.slide {border:1px solid #DDE5E1; border-radius:12px; padding: 1.4rem 1.6rem; background:#FCFEFD; min-height: 420px;}
+.slide {border:1px solid #DDE5E1; border-radius:12px; padding: 1.4rem 1.6rem; background:#FCFEFD; min-height: 300px;}
 .presenter {display:inline-block; background:#0B6E4F; color:white; border-radius:20px; padding:3px 12px;
   font-size:.82rem; font-weight:600;}
 @media (max-width: 640px) { .block-container {padding-left: .7rem; padding-right: .7rem;} h1 {font-size:1.45rem !important;} }
@@ -95,10 +96,14 @@ def study(options, key, default=None):
 
 def fig_layout(fig: go.Figure, title: str | None = None, xlab: str | None = None, ylab: str | None = None,
                height: int = 380, legend_top: bool = True) -> go.Figure:
-    fig.update_layout(template="plotly_white", height=height, margin=dict(l=55, r=20, t=50 if title else 25, b=50),
-                      title=dict(text=title, font=dict(size=15)) if title else None,
-                      colorway=PALETTE, font=dict(size=12),
-                      legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0) if legend_top else None)
+    top = (32 if title else 10) + (28 if legend_top else 0)
+    fig.update_layout(template="plotly_white", height=height, margin=dict(l=55, r=20, t=top + 10, b=50),
+                      title=dict(text=title, font=dict(size=14, color="#16241E"), x=0, xanchor="left", y=0.99, yanchor="top",
+                                 xref="container", pad=dict(l=10)) if title else None,
+                      colorway=PALETTE, font=dict(size=12, color="#33433C"),
+                      legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0, font=dict(size=11)) if legend_top else None)
+    fig.update_xaxes(gridcolor="#EEF2F0", zerolinecolor="#DDE5E1")
+    fig.update_yaxes(gridcolor="#EEF2F0", zerolinecolor="#DDE5E1")
     if xlab:
         fig.update_xaxes(title_text=xlab)
     if ylab:
@@ -110,13 +115,28 @@ def show(fig: go.Figure, key: str | None = None):
     st.plotly_chart(fig, width="stretch", config={"displaylogo": False, "responsive": True}, key=key)
 
 
+def _fmt_cell(v, f):
+    try:
+        if v is None or (isinstance(v, float) and np.isnan(v)):
+            return "–"
+    except TypeError:
+        pass
+    if f is None:
+        if isinstance(v, (float, np.floating)):
+            return f"{v:.4g}"
+        return str(v)
+    try:
+        return f.format(v)
+    except (ValueError, TypeError):
+        return str(v)
+
+
 def table(rows, fmt: dict | None = None, height=None):
+    """Render rows as a clean, pre-formatted table (no raw floats, '–' for missing)."""
     df = pd.DataFrame(rows)
-    if fmt:
-        sty = df.style.format(fmt, na_rep="–")
-        st.dataframe(sty, hide_index=True, width="stretch", height=height or "auto")
-    else:
-        st.dataframe(df, hide_index=True, width="stretch", height=height or "auto")
+    fmt = fmt or {}
+    show_df = pd.DataFrame({c: [_fmt_cell(v, fmt.get(c)) for v in df[c]] for c in df.columns})
+    st.dataframe(show_df, hide_index=True, width="stretch", height=height or "auto")
     return df
 
 
