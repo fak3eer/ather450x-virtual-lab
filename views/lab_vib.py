@@ -17,6 +17,21 @@ def _impact(a, b, h, mat, bc, xi, yi, xo, yo, zeta, seed):
     return f, H, coh, fs, df
 
 
+def _grid(res, bc):
+    fig = make_subplots(rows=1, cols=6, horizontal_spacing=0.02, subplot_titles=[f"{res['f'][i]:.0f} Hz" for i in range(6)])
+    for i in range(6):
+        x_, y_, W = plates.mode_shape(res, i, 25, 25)
+        fig.add_heatmap(x=x_ * 1000, y=y_ * 1000, z=W, colorscale="RdBu", zmid=0, showscale=False, row=1, col=i + 1)
+        fig.add_contour(x=x_ * 1000, y=y_ * 1000, z=W, contours=dict(start=0, end=0, size=1, coloring="none"),
+                        line=dict(color="black", width=2), showscale=False, row=1, col=i + 1)
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False)
+    if bc == "CFFF":
+        for i in range(6):
+            fig.add_vline(x=0, line_color="#333", line_width=6, row=1, col=i + 1)
+    show(fig_layout(fig, "Mode shapes (black = nodal lines" + ("; thick bar = clamped edge)" if bc == "CFFF" else ")"), height=240, legend_top=False))
+
+
 def modal_lab(no, title, mat_default, bc, plate_default, key):
     lab_intro(no, title,
               aim=f"To determine the natural frequencies and mode shapes of a {plate_default[3]} plate under "
@@ -40,16 +55,16 @@ imaginary part at many points maps out the mode shape (nodal lines = zero respon
                          "Strike each grid point; check coherence ≈ 1 at the peaks; save H1.",
                          "Peak-pick natural frequencies; read imaginary parts at each point to build mode shapes.",
                          "Compare with theoretical values; compute % difference."])
-    c = st.columns(5)
-    a = c[0].number_input("Length a (mm)", 100, 600, plate_default[0], 10, key=f"a{key}") / 1000
-    b = c[1].number_input("Width b (mm)", 100, 600, plate_default[1], 10, key=f"b{key}") / 1000
-    h = c[2].number_input("Thickness h (mm)", 1.0, 10.0, plate_default[2], 0.5, key=f"h{key}") / 1000
-    mat = c[3].selectbox("Material", list(plates.MATERIALS), index=list(plates.MATERIALS).index(mat_default), key=f"m{key}")
-    zeta = c[4].number_input("Damping ζ (assumed)", 0.002, 0.05, 0.008 if "GFRP" not in mat else 0.015, 0.001, format="%.3f", key=f"z{key}")
+    with st.expander(f"Specimen: {plate_default[0]} × {plate_default[1]} × {plate_default[2]:g} mm, {mat_default.split(' (')[0]} (change)"):
+        c = st.columns(5)
+        a = c[0].number_input("Length a (mm)", 100, 600, plate_default[0], 10, key=f"a{key}") / 1000
+        b = c[1].number_input("Width b (mm)", 100, 600, plate_default[1], 10, key=f"b{key}") / 1000
+        h = c[2].number_input("Thickness h (mm)", 1.0, 10.0, plate_default[2], 0.5, key=f"h{key}") / 1000
+        mat = c[3].selectbox("Material", list(plates.MATERIALS), index=list(plates.MATERIALS).index(mat_default), key=f"m{key}")
+        zeta = c[4].number_input("Damping ζ (assumed)", 0.002, 0.05, 0.008 if "GFRP" not in mat else 0.015, 0.001, format="%.3f", key=f"z{key}")
     res = cached.plate(a, b, h, mat, bc, 10, 8)
     m_ = plates.MATERIALS[mat]
     D_iso = m_.E1 * h ** 3 / (12 * (1 - m_.nu12 ** 2))
-    lam = plates.frequency_parameter(res, a, D_iso)
     leissa = plates.LEISSA_CFFF if bc == "CFFF" else plates.LEISSA_FFFF
     square = abs(a - b) < 1e-9
     xi, yi, xo, yo = 0.7 * a, 0.9 * b, 0.97 * a, 0.1 * b
@@ -61,17 +76,14 @@ imaginary part at many points maps out the mode shape (nodal lines = zero respon
         fl = leissa[i] / (a ** 2) / np.sqrt(res["rho_h"] / D_iso) / (2 * np.pi) if square else np.nan
         x_, y_, W = plates.mode_shape(res, i)
         nx, ny = plates.classify_nodes(W)
-        rows.append({"Mode": i + 1, "Theory: Ritz (Hz)": res["f"][i], "λ (Ritz)": lam[i],
+        rows.append({"Mode": i + 1, "Theory: Ritz (Hz)": res["f"][i],
                      "Textbook: Leissa (Hz)": fl, "Simulated measurement (Hz)": meas[i],
                      "Meas. vs theory %": 100 * (meas[i] - res["f"][i]) / res["f"][i],
                      "Ritz vs Leissa %": 100 * (res["f"][i] - fl) / fl if square else np.nan})
     st.markdown("**Observation table**")
-    table(rows, {"Theory: Ritz (Hz)": "{:.2f}", "λ (Ritz)": "{:.3f}", "Textbook: Leissa (Hz)": "{:.2f}",
+    table(rows, {"Theory: Ritz (Hz)": "{:.2f}", "Textbook: Leissa (Hz)": "{:.2f}",
                  "Simulated measurement (Hz)": "{:.2f}", "Meas. vs theory %": "{:+.2f}", "Ritz vs Leissa %": "{:+.2f}"})
-    st.caption(f"Analyser resolution Δf = {df:.3f} Hz · sampling {fs:,.0f} Hz. "
-               + ("Leissa values are for an isotropic square plate with ν = 0.3; for the composite they use the isotropic "
-                  "D = E₁h³/12(1−ν²) as a reference only. " if square else "Leissa comparison only for square plates. ")
-               + "A blank measurement means the mode was not excited at this hammer/accelerometer pair (near a nodal line).")
+    st.caption(f"Δf = {df:.2f} Hz. A blank measurement means that mode sits on a nodal line at this hammer/sensor point.")
     c1, c2 = st.columns([1.3, 1])
     with c1:
         fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.72, 0.28], vertical_spacing=0.05)
@@ -88,18 +100,8 @@ imaginary part at many points maps out the mode shape (nodal lines = zero respon
         j = int(sel.split()[1]) - 1
         x_, y_, W = plates.mode_shape(res, j)
         show(surface_animation(x_, y_, W, f"Mode {j+1}: {res['f'][j]:.1f} Hz"), key=f"surf{key}")
-    fig = make_subplots(rows=1, cols=6, horizontal_spacing=0.02, subplot_titles=[f"{res['f'][i]:.0f} Hz" for i in range(6)])
-    for i in range(6):
-        x_, y_, W = plates.mode_shape(res, i, 25, 25)
-        fig.add_heatmap(x=x_ * 1000, y=y_ * 1000, z=W, colorscale="RdBu", zmid=0, showscale=False, row=1, col=i + 1)
-        fig.add_contour(x=x_ * 1000, y=y_ * 1000, z=W, contours=dict(start=0, end=0, size=1, coloring="none"),
-                        line=dict(color="black", width=2), showscale=False, row=1, col=i + 1)
-    fig.update_xaxes(visible=False)
-    fig.update_yaxes(visible=False)
-    if bc == "CFFF":
-        for i in range(6):
-            fig.add_vline(x=0, line_color="#333", line_width=6, row=1, col=i + 1)
-    show(fig_layout(fig, "Mode shapes (black = nodal lines" + ("; thick bar = clamped edge)" if bc == "CFFF" else ")"), height=240, legend_top=False))
+    with st.expander("All six mode shapes"):
+        _grid(res, bc)
     good = np.nanmax(np.abs([r["Meas. vs theory %"] for r in rows]))
     result_box(f"First natural frequency {res['f'][0]:.2f} Hz (theory) / {meas[0]:.2f} Hz (simulated measurement). "
                f"All picked modes agree with theory within {good:.1f} %"
@@ -175,13 +177,13 @@ stinger decouples it so it adds negligible mass and stiffness at the drive point
     st.markdown("**Observation table**")
     table(rows, {"Theory fₙ (Hz)": "{:.2f}", "Peak-picked fₙ (Hz)": "{:.2f}", "f₁ (Hz)": "{:.2f}", "f₂ (Hz)": "{:.2f}",
                  "ζ half-power": "{:.4f}", "ζ true": "{:.4f}", "ζ error %": "{:+.1f}"})
-    st.caption("Try a short segment (coarse Δf): the half-power points cannot be resolved and ζ is over-estimated — "
-               "the bandwidth must contain ≥ 5 spectral lines (Δf ≪ 2ζfₙ).")
-    i0 = int(np.argmin(np.abs(f - res["f"][0])))
-    w0 = slice(max(i0 - 40, 0), i0 + 40)
-    fig = go.Figure(go.Scatter(x=np.real(Hr[w0]), y=np.imag(Hr[w0]), mode="lines+markers", marker=dict(size=4)))
-    fig.update_yaxes(scaleanchor="x")
-    show(fig_layout(fig, "Nyquist plot around mode 1 (a circle for a single dominant mode)", "Re H (m/N)", "Im H (m/N)", 360, legend_top=False))
+    st.caption("Try a short segment (coarse Δf). The half-power points can't be resolved, so ζ comes out too high.")
+    with st.expander("Nyquist plot of mode 1"):
+        i0 = int(np.argmin(np.abs(f - res["f"][0])))
+        w0 = slice(max(i0 - 40, 0), i0 + 40)
+        fig = go.Figure(go.Scatter(x=np.real(Hr[w0]), y=np.imag(Hr[w0]), mode="lines+markers", marker=dict(size=4)))
+        fig.update_yaxes(scaleanchor="x")
+        show(fig_layout(fig, "Nyquist plot around mode 1 (a circle for a single dominant mode)", "Re H (m/N)", "Im H (m/N)", 360, legend_top=False))
     eq(r"H_1=\frac{G_{fx}}{G_{ff}},\quad \gamma^2=\frac{|G_{fx}|^2}{G_{ff}G_{xx}},\quad \zeta\approx\frac{f_2-f_1}{2f_n}")
     result_box(f"Mode 1 at {rows[0]['Peak-picked fₙ (Hz)']:.2f} Hz with ζ = {rows[0]['ζ half-power']:.4f} "
                f"(true {zeta_in:.4f}, error {rows[0]['ζ error %']:+.1f} %).")

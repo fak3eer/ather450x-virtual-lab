@@ -6,143 +6,115 @@ from plotly.subplots import make_subplots
 from core import params as prm
 from core import ride
 from ui import cached
-from ui.common import eq, fig_layout, header, show, source_note, table
+from ui.common import cards, eq, fig_layout, header, show, study, table, tone_for_comfort
 
-header("Road ride on Bengaluru roads — ISO 2631-1 comfort", "UNIT III · Multi-DOF application",
-       "Half-scooter + rider model (bounce, pitch, two wheel-hop DOFs, rider; + pillion) on ISO 8608 roads, humps and potholes")
+header("Road ride comfort", "Unit III · Application",
+       "The full scooter-plus-rider model on Bengaluru-type roads, judged by ISO 2631-1.")
 
-c0, c1, c2, c3 = st.columns([1.2, 1, 1, 0.8])
-kind = c0.selectbox("Road input", ["ISO 8608 random road", "Speed hump", "Pothole"])
-cls = c1.selectbox("ISO 8608 class", list(prm.ISO8608_CLASSES), index=2, disabled=kind != "ISO 8608 random road")
-speed = c2.slider("Speed (km/h)", 10, 80, 30, 5)
-pillion = c3.toggle("Pillion", value=False)
-hump_h, hump_w, pot_d = 0.10, 3.7, 0.05
-if kind == "Speed hump":
-    h1, h2 = st.columns(2)
-    hump_h = h1.slider("Hump height (mm)", 50, 150, 100, 5) / 1000
-    hump_w = h2.slider("Hump chord (m)", 1.0, 5.0, 3.7, 0.1,
-                       help="IRC:99-2018: 3.7 m chord, 100 mm height. Many local humps are shorter and steeper.")
-elif kind == "Pothole":
-    pot_d = st.slider("Pothole depth (mm)", 20, 120, 50, 5) / 1000
+s = study(["Ride a road", "Comfort map", "Tune the suspension"], "ride")
 
-x, z, sim, met = cached.road_sim(kind, cls, speed, pillion, 300.0, 7, hump_h, hump_w, pot_d)
-
-transient = kind != "ISO 8608 random road"
-main_val = met["MTVV"] if transient else met["aw_rms"]
-k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("Weighted r.m.s. a_w", f"{met['aw_rms']:.2f} m/s²")
-k2.metric("MTVV (1 s)", f"{met['MTVV']:.2f} m/s²")
-k3.metric("VDV", f"{met['VDV']:.2f} m/s^1.75")
-k4.metric("Crest factor", f"{met['crest']:.1f}", "≤ 9 basic method OK" if met["basic_ok"] else "> 9 use VDV/MTVV",
-          delta_color="normal" if met["basic_ok"] else "inverse")
-k5.metric("ISO 2631 verdict", prm.comfort_verdict(main_val), "on MTVV" if transient else "on a_w", delta_color="off")
-if met["liftoff_r"] or met["liftoff_f"]:
-    st.error(f"Wheel lift-off: {'rear ' if met['liftoff_r'] else ''}{'front' if met['liftoff_f'] else ''} tyre load drops to zero — "
-             "road-holding and braking are lost for a moment.", icon="⚠️")
-if pillion and "pillion" in met:
-    st.info(f"Pillion: a_w = {met['pillion']['aw_rms']:.2f} m/s², MTVV = {met['pillion']['MTVV']:.2f} m/s² → "
-            f"{prm.comfort_verdict(met['pillion']['MTVV'] if transient else met['pillion']['aw_rms'])} "
-            "(the pillion sits behind the rear axle line where pitch adds to bounce).")
-
-fig = make_subplots(rows=4, cols=1, shared_xaxes=True, vertical_spacing=0.04,
-                    subplot_titles=("Road under front / rear wheel (mm)", "Rider acceleration (m/s²)",
-                                    "Rear suspension travel (mm)", "Rear tyre load (N)"))
-t = sim["t"]
-fig.add_scatter(x=t, y=1000 * sim["yf"], name="front wheel road", row=1, col=1)
-fig.add_scatter(x=t, y=1000 * sim["yr"], name="rear wheel road", row=1, col=1)
-fig.add_scatter(x=t, y=sim["a_seat"], name="unweighted", row=2, col=1, line=dict(width=1))
-fig.add_scatter(x=t, y=met["aw_t"], name="Wk-weighted", row=2, col=1, line=dict(width=1.6))
-fig.add_scatter(x=t, y=1000 * sim["travel_r"], name="travel", row=3, col=1)
-fig.add_hline(y=1000 * prm.v("rear_travel") / 2, line_dash="dot", row=3, col=1)
-fig.add_hline(y=-1000 * prm.v("rear_travel") / 2, line_dash="dot", row=3, col=1)
-fig.add_scatter(x=t, y=sim["static_r"] - sim["tyre_r"], name="tyre load", row=4, col=1)
-fig.add_hline(y=0, line_color="#B23A48", row=4, col=1)
-if not transient:
-    fig.update_xaxes(range=[0, min(t[-1], 12)])
-fig_layout(fig, None, height=760)
-fig.update_xaxes(title_text="t (s)", row=4, col=1)
-show(fig)
-source_note("Rear travel limits ±45 mm about static (assumed 90 mm total). Tyre load = static share − k_t (z_u − y). "
-            "Road smoothed by a 0.10 m contact-patch (envelopment) filter.")
-
-tA, tB, tC, tD, tE = st.tabs(["PSD response & Wk", "Comfort map (road × speed)", "Rider vs rider + pillion",
-                              "Design sweep & optimum damping", "Model & equations"])
-with tA:
-    r = cached.psd_ride(cls, speed, pillion)
-    fig = make_subplots(specs=[[{"secondary_y": True}]])
-    fig.add_scatter(x=r["f"], y=r["Ga"], name="rider accel PSD (unweighted)", secondary_y=False)
-    fig.add_scatter(x=r["f"], y=r["Gaw"], name="Wk-weighted PSD", secondary_y=False)
-    fig.add_scatter(x=r["f"], y=np.abs(ride.wk_response(r["f"])), name="|Wk|", line=dict(dash="dot"), secondary_y=True)
-    fig.update_xaxes(type="log", title_text="f (Hz)")
-    fig.update_yaxes(type="log", title_text="PSD ((m/s²)²/Hz)", secondary_y=False)
-    fig.update_yaxes(title_text="|Wk|", range=[0, 1.2], secondary_y=True)
-    fig_layout(fig, f"Frequency-domain ride: class {cls.split()[0]}, {speed} km/h → a_w = {r['aw']:.3f} m/s² ({r['verdict']})", height=400)
+if s == "Ride a road":
+    c0, c1, c2 = st.columns([1.3, 1, 0.7])
+    kind = c0.segmented_control("Road", ["Speed hump", "Pothole", "ISO 8608 random road"], default="Speed hump") or "Speed hump"
+    speed = c1.slider("Speed (km/h)", 10, 60, 30, 5)
+    pillion = c2.toggle("Pillion", value=False)
+    cls = "C (average)"
+    if kind == "ISO 8608 random road":
+        cls = st.select_slider("Road class", list(prm.ISO8608_CLASSES), value="C (average)")
+    x, z, sim, met = cached.road_sim(kind, cls, speed, pillion, 300.0)
+    transient = kind != "ISO 8608 random road"
+    val = met["MTVV"] if transient else met["aw_rms"]
+    verdict = prm.comfort_verdict(val)
+    cards([
+        {"label": "Peak 1-s vibration (MTVV)" if transient else "Weighted r.m.s. a_w", "value": f"{val:.2f}", "unit": "m/s²",
+         "pill": verdict, "tone": tone_for_comfort(verdict)},
+        {"label": "Rear suspension travel used", "value": f"{1000*met['travel_r_max']:.0f}", "unit": f"of {1000*prm.v('rear_travel'):.0f} mm",
+         "tone": "bad" if met["travel_r_max"] > prm.v("rear_travel") / 2 else "good",
+         "pill": "bottoming risk" if met["travel_r_max"] > prm.v("rear_travel") / 2 else "within travel"},
+        {"label": "Tyre contact", "value": "Lost" if (met["liftoff_r"] or met["liftoff_f"]) else "Kept",
+         "tone": "bad" if (met["liftoff_r"] or met["liftoff_f"]) else "good",
+         "pill": "wheel leaves the road" if (met["liftoff_r"] or met["liftoff_f"]) else "road-holding OK"},
+    ])
+    t = sim["t"]
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.35, 0.65], vertical_spacing=0.06)
+    fig.add_scatter(x=t, y=1000 * sim["yf"], name="road under front wheel", line=dict(color="#8A8A8A"), row=1, col=1)
+    fig.add_scatter(x=t, y=met["aw_t"], name="rider (ISO weighted)", line=dict(color="#0B6E4F", width=1.8), row=2, col=1)
+    fig.update_yaxes(title_text="road (mm)", row=1, col=1)
+    fig.update_yaxes(title_text="a_w (m/s²)", row=2, col=1)
+    fig.update_xaxes(title_text="t (s)", row=2, col=1)
+    if not transient:
+        fig.update_xaxes(range=[0, 10])
+    fig_layout(fig, None, height=420)
     show(fig)
-    st.caption("Peaks: ~2 Hz body bounce/pitch, ~4–6 Hz rider-on-seat (where Wk is largest), ~17 Hz wheel hop. "
-               "The PSD method and the time simulation agree within 1 % (see Validation).")
-with tB:
+    if pillion and "pillion" in met:
+        pv = met["pillion"]["MTVV"] if transient else met["pillion"]["aw_rms"]
+        st.info(f"The pillion gets {pv:.2f} m/s² ({prm.comfort_verdict(pv).lower()}). Sitting near the rear axle, "
+                "they feel more pitch than the rider.")
+    with st.expander("More signals: suspension travel and tyre load"):
+        fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08,
+                            subplot_titles=("Rear suspension travel (mm)", "Rear tyre load (N): below 0 means lift-off"))
+        fig.add_scatter(x=t, y=1000 * sim["travel_r"], row=1, col=1)
+        fig.add_scatter(x=t, y=sim["static_r"] - sim["tyre_r"], row=2, col=1)
+        fig.add_hline(y=0, line_color="#9B1C2C", row=2, col=1)
+        fig_layout(fig, None, height=400)
+        fig.update_layout(showlegend=False)
+        show(fig)
+        table([{"ISO 2631 metric": k, "Value": f"{v:.2f}"} for k, v in
+               [("a_w r.m.s. (m/s²)", met["aw_rms"]), ("MTVV (m/s²)", met["MTVV"]), ("VDV (m/s^1.75)", met["VDV"]), ("Crest factor", met["crest"])]])
+
+elif s == "Comfort map":
+    pillion = st.toggle("Pillion", value=False, key="cm_p")
     rows = cached.road_speed_table(pillion)
     cols = [c for c in rows[0] if c != "Road class"]
     Z = np.array([[rw[c] for c in cols] for rw in rows])
-    fig = go.Figure(go.Heatmap(z=Z, x=cols, y=[rw["Road class"] for rw in rows], colorscale="RdYlGn_r",
-                               zmin=0, zmax=2.5, text=[[f"{v:.2f}<br>{prm.comfort_verdict(v).replace(' uncomfortable','')}" for v in rw_] for rw_ in Z],
-                               texttemplate="%{text}", colorbar=dict(title="a_w m/s²")))
-    show(fig_layout(fig, "ISO 2631-1 a_w (m/s²) and comfort verdict by road class and speed", height=380, legend_top=False))
-    table([{"a_w (m/s²)": f"< {lim}" if np.isfinite(lim) else "> 2.5", "ISO 2631-1 Annex C": txt} for lim, txt in prm.ISO2631_COMFORT])
-with tC:
-    sp = [20, 30, 40, 50, 60]
-    rows = []
-    for s in sp:
-        a1 = cached.psd_ride(cls, s, False)["aw"]
-        a2 = cached.psd_ride(cls, s, True)["aw"]
-        a3 = cached.psd_ride(cls, s, True, who="pillion")["aw"]
-        rows.append({"Speed (km/h)": s, "Rider only — rider a_w": a1, "Rider + pillion — rider a_w": a2,
-                     "Rider + pillion — pillion a_w": a3})
-    fig = go.Figure()
-    for k in list(rows[0])[1:]:
-        fig.add_scatter(x=sp, y=[r_[k] for r_ in rows], mode="lines+markers", name=k)
-    show(fig_layout(fig, f"Loading effect on class {cls.split()[0]} road", "Speed (km/h)", "a_w (m/s²)", 340))
-    table(rows, {k: "{:.3f}" for k in list(rows[0])[1:]})
-    fr1, z1 = ride.modal_summary(prm.build_scooter(False))
-    fr2, z2 = ride.modal_summary(prm.build_scooter(True))
-    st.caption("Body modes (Hz) rider only: " + ", ".join(f"{f:.2f}" for f in fr1) + " · with pillion: " + ", ".join(f"{f:.2f}" for f in fr2))
-with tD:
-    st.markdown("Scale **both** spring rates and **all** damper coefficients from the baseline and evaluate on the "
-                f"selected road (class {cls.split()[0]}, {speed} km/h). Three objectives fight each other:")
-    ks, cs, AW, DLC, TR = cached.design_sweep(cls, speed, pillion)
-    c1_, c2_, c3_ = st.columns(3)
-    for col, Zm, ttl, unit in [(c1_, AW, "Comfort a_w", "m/s²"), (c2_, DLC, "Road-holding: dyn. tyre load / static", "–"),
-                               (c3_, TR * 1000, "Suspension travel r.m.s.", "mm")]:
-        with col:
-            fig = go.Figure(go.Contour(z=Zm, x=ks, y=cs, colorscale="Viridis", contours=dict(showlabels=True),
-                                       colorbar=dict(title=unit, thickness=10)))
-            fig.add_scatter(x=[1], y=[1], mode="markers", marker=dict(symbol="star", size=14, color="white",
-                                                                     line=dict(color="black", width=1)), name="450X baseline")
-            if Zm is AW:
-                opt = cs[np.argmin(AW, axis=0)]
-                fig.add_scatter(x=ks, y=opt, mode="lines", line=dict(color="white", dash="dash"), name="min-a_w damping")
-            fig_layout(fig, ttl, "spring scale ×k", "damping scale ×c", 330, legend_top=False)
-            fig.update_layout(showlegend=False)
-            show(fig)
+    fig = go.Figure(go.Heatmap(z=Z, x=cols, y=[rw["Road class"] for rw in rows], colorscale="RdYlGn_r", zmin=0, zmax=2.5,
+                               text=[[f"{v:.2f}" for v in r] for r in Z], texttemplate="%{text}",
+                               colorbar=dict(title="m/s²", thickness=12)))
+    show(fig_layout(fig, "Rider weighted vibration a_w by road class and speed", height=360, legend_top=False))
+    st.markdown("**Reading it:** below 0.63 is fine and above 1.6 is very uncomfortable. On average (class C) roads, "
+                "staying near 30 km/h keeps the ride 'fairly uncomfortable' at worst.")
+    with st.expander("ISO 2631-1 comfort scale"):
+        table([{"a_w (m/s²)": f"< {lim}" if np.isfinite(lim) else "> 2.5", "Likely reaction": txt} for lim, txt in prm.ISO2631_COMFORT])
+    with st.expander("Frequency view (why 4–8 Hz matters)"):
+        r = cached.psd_ride("C (average)", 30, pillion)
+        fig = make_subplots(specs=[[{"secondary_y": True}]])
+        fig.add_scatter(x=r["f"], y=r["Gaw"], name="weighted rider PSD", fill="tozeroy", secondary_y=False)
+        fig.add_scatter(x=r["f"], y=np.abs(ride.wk_response(r["f"])), name="ISO weighting Wk", line=dict(dash="dot"), secondary_y=True)
+        fig.update_xaxes(type="log", title_text="f (Hz)")
+        fig.update_yaxes(title_text="(m/s²)²/Hz", secondary_y=False)
+        fig.update_yaxes(title_text="Wk", range=[0, 1.2], secondary_y=True)
+        show(fig_layout(fig, "Class C, 30 km/h", height=320))
+
+else:
+    c1, c2 = st.columns(2)
+    cls = c1.select_slider("Road class", list(prm.ISO8608_CLASSES), value="C (average)", key="ds_c")
+    speed = c2.slider("Speed (km/h)", 10, 60, 30, 5, key="ds_v")
+    ks, cs, AW, DLC, TR = cached.design_sweep(cls, speed)
     j1 = int(np.argmin(np.abs(ks - 1)))
-    i_opt = int(np.argmin(AW[:, j1]))
-    st.success(f"At the baseline spring rate, comfort-optimal damping is **{cs[i_opt]:.2f} × baseline** "
-               f"(a_w {AW[i_opt, j1]:.3f} vs {AW[np.argmin(np.abs(cs-1)), j1]:.3f} m/s²), "
-               f"while road-holding prefers {cs[int(np.argmin(DLC[:, j1]))]:.2f} × — the classic comfort/road-holding conflict.")
-    fig = go.Figure()
-    for j in range(0, len(ks), 3):
-        fig.add_scatter(x=AW[:, j], y=DLC[:, j], mode="lines+markers", name=f"k × {ks[j]:.2f}",
-                        text=[f"c × {c:.2f}" for c in cs])
-    fig.add_scatter(x=[AW[np.argmin(np.abs(cs-1)), j1]], y=[DLC[np.argmin(np.abs(cs-1)), j1]], mode="markers",
-                    marker=dict(size=16, symbol="star", color="black"), name="baseline")
-    show(fig_layout(fig, "Trade-off curves (each line = one spring rate, moving along = damping)",
-                    "comfort a_w (m/s²)", "dynamic tyre load ratio", 380))
-with tE:
-    sc = prm.build_scooter(pillion)
+    i_c, i_r, i_b = int(np.argmin(AW[:, j1])), int(np.argmin(DLC[:, j1])), int(np.argmin(np.abs(cs - 1)))
+    cards([
+        {"label": "Best damping for comfort", "value": f"{cs[i_c]:.2f}×", "note": f"a_w {AW[i_c, j1]:.2f} vs {AW[i_b, j1]:.2f} m/s² stock"},
+        {"label": "Best damping for road-holding", "value": f"{cs[i_r]:.2f}×", "note": "minimum tyre-load fluctuation"},
+    ])
+    fig = go.Figure(go.Contour(z=AW, x=ks, y=cs, colorscale="Viridis", contours=dict(showlabels=True), colorbar=dict(title="a_w", thickness=12)))
+    fig.add_scatter(x=[1], y=[1], mode="markers+text", text=["450X"], textposition="top center",
+                    marker=dict(symbol="star", size=15, color="white", line=dict(color="black", width=1)))
+    fig.add_scatter(x=ks, y=cs[np.argmin(AW, axis=0)], mode="lines", line=dict(color="white", dash="dash"))
+    fig_layout(fig, "Rider comfort a_w (lower is better) · dashed = best damping for each spring", "spring rate × stock", "damping × stock", 380)
+    fig.update_layout(showlegend=False)
+    show(fig)
+    st.markdown("**The trade-off:** softer springs and lighter damping improve comfort, but the tyre load fluctuates more and "
+                "the suspension uses more travel. No single setting wins all three.")
+    with st.expander("Road-holding and travel maps"):
+        c1, c2 = st.columns(2)
+        for col, Zm, ttl in [(c1, DLC, "Tyre-load fluctuation (÷ static)"), (c2, TR * 1000, "Suspension travel r.m.s. (mm)")]:
+            f2 = go.Figure(go.Contour(z=Zm, x=ks, y=cs, colorscale="Viridis", contours=dict(showlabels=True), showscale=False))
+            col.plotly_chart(fig_layout(f2, ttl, "spring ×", "damping ×", 300, legend_top=False), width="stretch")
+
+with st.expander("Model & equations"):
+    sc = prm.build_scooter()
     fr, zr = ride.modal_summary(sc)
-    table([{"Mode": i + 1, "f (Hz)": f, "ζ": z_} for i, (f, z_) in enumerate(zip(fr, zr))], {"f (Hz)": "{:.2f}", "ζ": "{:.3f}"})
-    eq(r"[M]\{\ddot q\}+[C]\{\dot q\}+[K]\{q\}=\{B_f\}k_{tf}\,y(t)+\{B_r\}k_{tr}\,y\!\left(t-\tfrac{L}{v}\right),\quad q=\{z,\theta,z_{uf},z_{ur},z_r\}",
-       "Body point at x moves z + xθ; springs assembled as k·(e·q)²; rear wheel sees the front input delayed by wheelbase/speed.")
-    eq(r"G_z(n)=G_z(n_0)\left(\frac{n}{n_0}\right)^{-2},\ n_0=0.1\ \text{cycles/m};\quad G(f)=\frac{G_z(f/v)}{v};\quad a_w=\sqrt{\int |W_k(f)|^2|H_a(f)|^2G(f)\,df}")
-    eq(r"\mathrm{VDV}=\left(\int_0^T a_w^4\,dt\right)^{1/4},\quad \mathrm{MTVV}=\max_t\sqrt{\frac{1}{\tau}\int_{t-\tau}^{t}a_w^2\,dt},\ \tau=1\,\mathrm{s},\quad CF=\frac{\max|a_w|}{a_{w,rms}}")
-    table([{"Quantity": k, "Value": f"{v_:.4g}"} for k, v_ in vars(sc).items()])
+    st.markdown("Five DOF: body bounce, body pitch, front wheel, rear wheel and rider. The rear wheel sees the same road as the "
+                "front one, delayed by wheelbase ÷ speed. Modes: " + ", ".join(f"{f:.1f} Hz" for f in fr) + ".")
+    eq(r"[M]\ddot q+[C]\dot q+[K]q=B_fk_{tf}\,y(t)+B_rk_{tr}\,y(t-L/v)")
+    eq(r"G_d(n)=G_d(n_0)(n/n_0)^{-2},\quad a_w=\sqrt{\int|W_k|^2|H_a|^2G\,df},\quad \mathrm{VDV}=\left(\int a_w^4dt\right)^{1/4}")

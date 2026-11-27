@@ -4,9 +4,7 @@ import streamlit as st
 from core import params as prm
 from ui.common import header
 
-header("Assumptions & references", "SUPPORTING",
-       "Every number in the app traces to a row below. Type: spec = published by Ather / spec sites · standard = ISO/IEC/IRC "
-       "or published survey · assumed = engineering assumption with justification · derived = computed.", simulated=False)
+header("Assumptions & sources", "Supporting", "Where every number comes from: published spec, standard, or a stated assumption.", simulated=False)
 
 rows = prm.assumption_rows()
 df = pd.DataFrame(rows)

@@ -1,95 +1,72 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from core import params as prm
 from core import headline
+from core import params as prm
 from ui import cached
-from ui.common import fig_layout, header, show, table
+from ui.common import cards, fig_layout, header, show, table, tone_for_comfort
 
-header("Ride Vibration & Noise of the Ather 450X Electric Scooter: A Virtual Lab",
-       subtitle="ME372IA Vibrations & Acoustics · RVCE Bengaluru · Department of Mechanical Engineering · "
-                "Semester VII · ACY 2026-27")
+header("Ather 450X: ride vibration & noise",
+       subtitle="How much vibration and noise does a 450X rider get on Bengaluru roads, and is it acceptable? "
+                "A virtual lab for ME372IA Vibrations & Acoustics, RVCE.")
 
-sim, m = cached.hump_event(30.0)
-sim25, m25 = cached.hump_event(25.0)
+_, m = cached.hump_event(30.0)
 aw_c30 = cached.psd_ride("C (average)", 30)["aw"]
-segs, levels, hours, doses = headline.delivery_rider_day()
+_, _, _, doses = headline.delivery_rider_day()
 dose_n, twa_n = doses["NIOSH REL (85 dB(A), 3 dB exchange)"]
 
-st.markdown(
-    f"""<div class="headline">
-Over a standard <b>IRC:99 speed hump (100 mm × 3.7 m)</b> at <b>30 km/h</b>, the rider of an Ather 450X sees a
-peak 1-second running r.m.s. seat acceleration (MTVV) of <b>{m['MTVV']:.2f} m/s²</b> and a VDV of
-<b>{m['VDV']:.2f} m/s<sup>1.75</sup></b> → ISO 2631-1 verdict: <b>{m['verdict_mtvv']}</b>.
-At the hump's 25 km/h design speed the MTVV falls to <b>{m25['MTVV']:.2f} m/s²</b> ({m25['verdict_mtvv'].lower()}).
-On an average (ISO 8608 class C) road at 30 km/h the weighted r.m.s. is <b>{aw_c30:.2f} m/s²</b>
-({prm.comfort_verdict(aw_c30).lower()}). A delivery rider's day of noise reaches a NIOSH daily dose of
-<b>{dose_n:.0f} %</b> (8-h TWA {twa_n:.1f} dB(A)) — wind noise under the helmet, not the motor, dominates.
-</div>""", unsafe_allow_html=True)
+st.markdown(f"""<div class="headline">At <b>30 km/h over a standard speed hump</b>, the rider gets a peak seat vibration (MTVV) of
+<b>{m['MTVV']:.1f} m/s²</b>. ISO 2631-1 rates this <b>{m['verdict_mtvv'].lower()}</b>.</div>""", unsafe_allow_html=True)
 st.write("")
-
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("MTVV over hump @ 30 km/h", f"{m['MTVV']:.2f} m/s²", help="ISO 2631-1 maximum transient vibration value (1 s)")
-c2.metric("Crest factor", f"{m['crest']:.1f}", help="> 9 ⇒ basic r.m.s. method alone is not sufficient")
-c3.metric("Rear travel used", f"{1000*m['travel_r_max']:.0f} mm", f"of {1000*prm.v('rear_travel'):.0f} mm (assumed)",
-          delta_color="off")
-c4.metric("Delivery-rider noise dose", f"{dose_n:.0f} %", "NIOSH 85 dB(A)/3 dB", delta_color="off")
+cards([
+    {"label": "Speed hump · 30 km/h", "value": f"{m['MTVV']:.2f}", "unit": "m/s²", "pill": m["verdict_mtvv"],
+     "tone": tone_for_comfort(m["verdict_mtvv"]), "note": "IRC:99 hump, 100 mm × 3.7 m"},
+    {"label": "Average road · 30 km/h", "value": f"{aw_c30:.2f}", "unit": "m/s²", "pill": prm.comfort_verdict(aw_c30),
+     "tone": tone_for_comfort(prm.comfort_verdict(aw_c30)), "note": "ISO 8608 class C, weighted r.m.s."},
+    {"label": "Delivery rider noise dose", "value": f"{dose_n:.0f}", "unit": "%", "pill": "below limit" if dose_n < 100 else "over limit",
+     "tone": "good" if dose_n < 50 else ("warn" if dose_n < 100 else "bad"), "note": f"NIOSH, 9-h city day · TWA {twa_n:.0f} dB(A)"},
+])
 
 sweep = cached.hump_sweep()
-fig = go.Figure()
 sp = [r["Speed (km/h)"] for r in sweep]
-fig.add_scatter(x=sp, y=[r["MTVV (m/s²)"] for r in sweep], mode="lines+markers", name="MTVV (m/s²)")
-for lim, txt in prm.ISO2631_COMFORT[:-1]:
-    fig.add_hline(y=lim, line_dash="dot", line_color="#999", annotation_text=txt, annotation_position="top left",
-                  annotation_font_size=10)
+fig = go.Figure()
+for lo, hi, col in [(0, 1.0, "#E3F4EC"), (1.0, 1.6, "#FFF1DC"), (1.6, 6, "#FBE4E6")]:
+    fig.add_hrect(y0=lo, y1=hi, fillcolor=col, opacity=0.6, line_width=0, layer="below")
+fig.add_scatter(x=sp, y=[r["MTVV (m/s²)"] for r in sweep], mode="lines+markers", line=dict(width=3, color="#0B6E4F"),
+                marker=dict(size=8), name="rider MTVV", hovertemplate="%{x} km/h → %{y:.2f} m/s²<extra></extra>")
 lift = [r["Speed (km/h)"] for r in sweep if r["Rear wheel lift-off"]]
 if lift:
-    fig.add_vrect(x0=min(lift) - 2.5, x1=max(sp) + 1, fillcolor="#B23A48", opacity=0.08, line_width=0,
-                  annotation_text="rear wheel leaves the road", annotation_position="top right")
-fig_layout(fig, "Speed hump: rider MTVV vs crossing speed (rider only)", "Speed (km/h)", "MTVV (m/s²)", 360)
+    fig.add_vline(x=min(lift), line_dash="dash", line_color="#9B1C2C",
+                  annotation_text=f"rear wheel lifts off ≥ {min(lift)} km/h", annotation_position="top left")
+fig.update_yaxes(range=[0, max(r["MTVV (m/s²)"] for r in sweep) * 1.1])
+fig_layout(fig, "Slow down for humps: comfort vs crossing speed", "Crossing speed (km/h)", "MTVV (m/s²)", 340, legend_top=False)
+fig.update_layout(showlegend=False)
 show(fig)
+st.caption("Green = comfortable, amber = uncomfortable, red = very uncomfortable (ISO 2631-1 Annex C).")
 
-with st.expander("Team", expanded=True):
+st.markdown("""**Three take-aways**
+1. The 450X rear suspension bounces at about **2 Hz**, so it is comfortable on good roads (classes A–B).
+2. Humps taken faster than about **25 km/h** are very uncomfortable. Above about **35 km/h** the rear tyre briefly leaves the road.
+3. For noise, **wind under the helmet** dominates. The motor whine is 15–20 dB quieter.""")
+
+with st.expander("Team"):
     table([{"Name": n, "USN": u, "Role": r} for n, u, r in prm.TEAM])
-
-st.subheader("Syllabus → page map")
-syl = [
-    ("Unit I", "Basic concept, classification, natural frequency, undamped free vibration, equation of motion",
-     "Free vibration of the rear suspension"),
-    ("Unit I", "Springs in series & parallel; effect of mass of spring (Rayleigh)", "Free vibration — tabs 1–2"),
-    ("Unit I", "Damping types; over/critical/under-damped; log decrement; vibration energy", "Free vibration — tabs 3–4"),
-    ("Unit II", "Harmonic excitation; rotating unbalance (wheel & motor rotor)", "Forced vibration & isolation"),
-    ("Unit II", "Base excitation; transmissibility & isolation with 450X operating point vs speed",
-     "Forced vibration & isolation"),
-    ("Unit II", "Whirling of shafts without damping; critical speed vs max motor rpm", "Whirling of the motor shaft"),
-    ("Unit II", "Vibrometer & accelerometer; FFT analyser (sampling, aliasing, windowing, leakage)",
-     "Vibration instruments & FFT"),
-    ("Unit III", "Influence coefficients; natural frequencies & mode shapes", "2-/3-DOF models: four methods"),
-    ("Unit III", "Matrix iteration, Stodola, Dunkerley (vs exact eigen)", "2-/3-DOF models: four methods"),
-    ("Unit III (application)", "ISO 8608 roads, ISO 2631-1 Wk, RMS/VDV/crest, design sweep", "Road ride & ISO 2631 comfort"),
-    ("Unit IV", "c, λ, f, k; pressure & particle velocity; intensity & energy density; spherical waves",
-     "Acoustics fundamentals & motor whine"),
-    ("Unit IV", "Directivity factor & index; decibels; adding/subtracting levels; octave bands; A/B/C",
-     "Acoustics fundamentals & motor whine"),
-    ("Unit V", "Sound level meters; intensity meters; octave-band analysers; dosimeter", "Noise measurement & control"),
-    ("Unit V", "Sound power; impact on humans; A-weighting; control strategy; absorption & insulation",
-     "Noise measurement & control"),
-    ("Part B 1–3", "Modal testing of MS plate (cantilever, free-free) & composite plate (free-free)",
-     "Labs 1–4 · Vibration"),
-    ("Part B 4", "FRF measurement with modally tuned shaker", "Labs 1–4 · Vibration"),
-    ("Part B 5–8", "SLM operation & calibration; SPL at locations; noise-control effectiveness; A/B/C networks",
-     "Labs 5–8 · Acoustics"),
-]
-table([{"Syllabus unit": a, "Topic": b, "Where in the app": c} for a, b, c in syl])
-
-st.subheader("How to use this app")
-st.markdown("""
-1. **Start here**, then open **Presentation mode** for the 10-minute viva walk-through (presenter tags and speaker notes on every slide).
-2. Each **Unit** page leads with the result; theory, equations and tables sit in tabs and expanders. Every slider re-computes live.
-3. **Part B · Virtual Lab** has one tab per experiment with aim, theory, apparatus, procedure, simulated observation table, graphs, result and viva questions.
-4. **Validation** shows every solver checked against a closed form (pass/fail); **Assumptions & references** traces every number to a source.
-5. **Download report (PDF)** exports a printable summary of the whole project.
-""")
-st.info("All numbers are simulated. Vehicle data are from Ather Energy's published spec sheet; road and comfort "
-        "follow ISO 8608 and ISO 2631-1; unpublished quantities (spring rates, unsprung masses, motor pole/slot count) "
-        "are engineering assumptions listed with justifications on the *Assumptions & references* page.", icon="ℹ️")
+with st.expander("Syllabus → where to find it"):
+    syl = [
+        ("I", "Free vibration, springs in series/parallel, spring mass, damping, log decrement, energy", "Free vibration"),
+        ("II", "Harmonic, rotating unbalance, base excitation, transmissibility & isolation", "Forced vibration"),
+        ("II", "Whirling of shafts", "Shaft whirling"),
+        ("II", "Vibrometer, accelerometer, FFT analyser", "Instruments & FFT"),
+        ("III", "Influence coefficients, modes, matrix iteration, Stodola, Dunkerley", "Multi-DOF methods"),
+        ("III", "Application: ISO 8608 roads, ISO 2631 comfort, design trade-off", "Road ride comfort"),
+        ("IV", "c, λ, k, p, u, intensity, energy density, spherical waves, directivity, dB, bands, weighting", "Acoustics & motor whine"),
+        ("V", "SLM, intensity meter, octave analyser, dosimeter, sound power, human impact, control, absorption, insulation", "Noise & control"),
+        ("Lab 1–4", "Plate modal tests (cantilever, free-free, composite), shaker FRF", "Labs 1–4 · Vibration"),
+        ("Lab 5–8", "SLM calibration, SPL vs location, noise-control effectiveness, A/B/C networks", "Labs 5–8 · Acoustics"),
+    ]
+    table([{"Unit": a, "Topics": b, "Page": c} for a, b, c in syl])
+with st.expander("How to use"):
+    st.markdown("Use the sidebar. Every page starts with its result. Move the sliders to explore, and open **Details** "
+                "for theory and equations. **Presentation** runs the 10-minute viva. **Validation** shows each solver checked "
+                "against a closed-form answer. All numbers are simulated from Ather's published specs, ISO standards and "
+                "the stated assumptions, which you can check on **Assumptions & sources**.")
