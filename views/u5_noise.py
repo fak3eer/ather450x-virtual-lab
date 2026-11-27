@@ -46,7 +46,7 @@ if s == "Rider's daily dose":
             st.session_state.dose_df = edited
             st.rerun()
     fig = go.Figure(go.Bar(x=list(df["Activity"]), y=Ls, text=[f"{L:.0f} dB · {h:g} h" for L, h in zip(Ls, Hs)],
-                           textposition="outside", marker_color="#0B6E4F"))
+                           textposition="inside", insidetextanchor="end", marker_color="#0B6E4F", textfont=dict(color="white")))
     fig.add_hline(y=85, line_dash="dash", annotation_text="85 dB(A)")
     fig.update_yaxes(range=[50, 100])
     show(fig_layout(fig, "Level at the ear by activity (riding = wind ⊕ traffic ⊕ whine)", None, "dB(A)", 320, legend_top=False))
