@@ -91,8 +91,8 @@ def surface_animation(x, y, W, title, n_frames=16, colorscale="RdBu"):
                           showscale=False)
 
     fig = go.Figure(data=[surf(0)], frames=[go.Frame(data=[surf(p)]) for p in phases])
-    fig.update_layout(scene=dict(xaxis_title="x (mm)", yaxis_title="y (mm)", zaxis=dict(range=[-1.3 * zmax, 1.3 * zmax], visible=False),
-                                 aspectmode="manual", aspectratio=dict(x=1, y=float(y.max() / x.max()), z=0.45),
+    fig.update_layout(scene=dict(zaxis=dict(range=[-1.1 * zmax, 1.1 * zmax], visible=False), xaxis=dict(showticklabels=False, title=""), yaxis=dict(showticklabels=False, title=""),
+                                 aspectmode="manual", aspectratio=dict(x=1, y=float(y.max() / x.max()), z=0.8),
                                  camera=dict(eye=dict(x=1.4, y=-1.5, z=0.9))))
     fig_layout(fig, title, height=380)
     fig.update_layout(margin=dict(l=0, r=0, t=40, b=40))
