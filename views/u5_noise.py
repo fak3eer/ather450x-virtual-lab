@@ -24,8 +24,8 @@ if s == "Rider's daily dose":
     segs, levels, hours, _ = headline.delivery_rider_day()
     default = pd.DataFrame([{"Activity": n, "Hours": h, "Speed (km/h)": max(v_, 0), "Level if stopped (dB(A))": round(L, 1)}
                             for (n, h, v_), L in zip(segs, levels)])
-    prot = st.slider("Hearing protection while riding (dB)", 0, 20, 0)
-    df = st.data_editor(default, num_rows="dynamic", width="stretch", key="dose_ed", hide_index=True)
+    prot = st.session_state.get("prot", 0)
+    df = st.session_state.get("dose_df", default)
     Ls, Hs = [], []
     for _, row in df.dropna(subset=["Hours"]).iterrows():
         v_ = float(row["Speed (km/h)"] or 0)
@@ -39,12 +39,17 @@ if s == "Rider's daily dose":
         {"label": "Daily dose (Karnataka Factories Rules)", "value": f"{Dk:.0f}", "unit": "%", "pill": "OK" if Dk < 100 else "over limit",
          "tone": "good" if Dk < 100 else "bad", "note": "90 dB(A), 5 dB exchange"},
     ])
+    prot = st.slider("Hearing protection while riding (dB)", 0, 20, 0, key="prot")
+    with st.expander("Edit the day", expanded=False):
+        edited = st.data_editor(default, num_rows="dynamic", width="stretch", key="dose_ed", hide_index=True)
+        if not edited.equals(st.session_state.get("dose_df", default)):
+            st.session_state.dose_df = edited
+            st.rerun()
     fig = go.Figure(go.Bar(x=list(df["Activity"]), y=Ls, text=[f"{L:.0f} dB · {h:g} h" for L, h in zip(Ls, Hs)],
                            textposition="outside", marker_color="#0B6E4F"))
     fig.add_hline(y=85, line_dash="dash", annotation_text="85 dB(A)")
     fig.update_yaxes(range=[50, 100])
     show(fig_layout(fig, "Level at the ear by activity (riding = wind ⊕ traffic ⊕ whine)", None, "dB(A)", 320, legend_top=False))
-    st.caption("Edit the table. Riding speed sets the level: wind noise under a helmet rises steeply with speed.")
     with st.expander("Details"):
         eq(r"D=100\sum\frac{C_i}{T_i},\quad T_i=\frac{8}{2^{(L_i-L_c)/q}}\ \text{h}")
         st.caption("NIOSH: L_c = 85 dB(A), q = 3 dB. Wind ≈ 90 dB(A) at 60 km/h, +47 dB per decade of speed. "

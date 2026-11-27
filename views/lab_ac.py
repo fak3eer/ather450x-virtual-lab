@@ -5,11 +5,10 @@ import streamlit as st
 from core import acoustics as ac
 from core import lab, noise
 from core import signal_tools as sig
-from ui.common import eq, fig_layout, show, table
+from ui.common import header, eq, fig_layout, show, table
 from ui.labkit import lab_intro, result_box, viva
 
-st.title("Part B · Virtual Lab — Acoustics (Experiments 5–8)")
-st.caption("ME372IA Section II. One tab per experiment, plus a live microphone demo.")
+header("Labs 5–8 · Acoustics", "Part B · Virtual Lab", "Section II of Part B. One tab per experiment, plus a live microphone demo.", simulated=False)
 t5, t6, t7, t8, tb = st.tabs(["Exp 5 · SLM operation & calibration", "Exp 6 · SPL at different locations",
                               "Exp 7 · Effectiveness of noise control", "Exp 8 · A, B, C weighting networks",
                               "Bonus · Your microphone"])

@@ -6,7 +6,7 @@ from plotly.subplots import make_subplots
 from core import lab, plates
 from ui import cached
 from ui.anim import surface_animation
-from ui.common import eq, fig_layout, show, table
+from ui.common import header, eq, fig_layout, show, table
 from ui.labkit import lab_intro, result_box, viva
 
 
@@ -109,8 +109,7 @@ imaginary part at many points maps out the mode shape (nodal lines = zero respon
     return res
 
 
-st.title("Part B · Virtual Lab — Vibration (Experiments 1–4)")
-st.caption("ME372IA Section I. One tab per experiment: aim, theory, apparatus, procedure, simulated observation table, graphs, result, viva.")
+header("Labs 1–4 · Vibration", "Part B · Virtual Lab", "Section I of Part B. One tab per experiment.", simulated=False)
 t1, t2, t3, t4 = st.tabs(["Exp 1 · MS plate, cantilever", "Exp 2 · MS plate, free-free", "Exp 3 · Composite plate, free-free",
                           "Exp 4 · FRF with modally tuned shaker"])
 with t1:
