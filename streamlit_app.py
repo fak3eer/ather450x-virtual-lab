@@ -15,41 +15,40 @@ setup_page()
 P = st.Page
 pages = {
     "Start": [
-        P("views/home.py", title="Home — headline answer", icon=":material/home:", default=True),
-        P("views/presentation.py", title="Presentation mode", icon=":material/slideshow:"),
+        P("views/home.py", title="Home", icon=":material/home:", default=True),
+        P("views/presentation.py", title="Presentation", icon=":material/slideshow:"),
     ],
     "Unit I · Free SDOF": [
-        P("views/u1_free.py", title="Free vibration of the rear suspension", icon=":material/vibration:"),
+        P("views/u1_free.py", title="Free vibration", icon=":material/vibration:"),
     ],
     "Unit II · Forced SDOF": [
-        P("views/u2_forced.py", title="Forced vibration & isolation", icon=":material/waves:"),
-        P("views/u2_whirl.py", title="Whirling of the motor shaft", icon=":material/autorenew:"),
-        P("views/u2_instruments.py", title="Vibration instruments & FFT", icon=":material/monitor_heart:"),
+        P("views/u2_forced.py", title="Forced vibration", icon=":material/waves:"),
+        P("views/u2_whirl.py", title="Shaft whirling", icon=":material/autorenew:"),
+        P("views/u2_instruments.py", title="Instruments & FFT", icon=":material/monitor_heart:"),
     ],
     "Unit III · Multi-DOF": [
-        P("views/u3_mdof.py", title="2-/3-DOF models: four methods", icon=":material/account_tree:"),
-        P("views/u3_ride.py", title="Road ride & ISO 2631 comfort", icon=":material/two_wheeler:"),
+        P("views/u3_mdof.py", title="Multi-DOF methods", icon=":material/account_tree:"),
+        P("views/u3_ride.py", title="Road ride comfort", icon=":material/two_wheeler:"),
     ],
     "Unit IV · Acoustics": [
-        P("views/u4_acoustics.py", title="Acoustics fundamentals & motor whine", icon=":material/graphic_eq:"),
+        P("views/u4_acoustics.py", title="Acoustics & motor whine", icon=":material/graphic_eq:"),
     ],
     "Unit V · Noise": [
-        P("views/u5_noise.py", title="Noise measurement & control", icon=":material/hearing:"),
+        P("views/u5_noise.py", title="Noise & control", icon=":material/hearing:"),
     ],
     "Part B · Virtual Lab": [
         P("views/lab_vib.py", title="Labs 1–4 · Vibration", icon=":material/science:"),
-        P("views/lab_ac.py", title="Labs 5–8 · Acoustics (+ mic demo)", icon=":material/mic:"),
+        P("views/lab_ac.py", title="Labs 5–8 · Acoustics", icon=":material/mic:"),
     ],
     "Supporting": [
-        P("views/validation.py", title="Validation (pass/fail)", icon=":material/fact_check:"),
+        P("views/validation.py", title="Validation", icon=":material/fact_check:"),
         P("views/equations.py", title="Equations", icon=":material/function:"),
-        P("views/references.py", title="Assumptions & references", icon=":material/menu_book:"),
-        P("views/viva.py", title="Viva prep (30 Q&A)", icon=":material/quiz:"),
-        P("views/report.py", title="Download report (PDF)", icon=":material/picture_as_pdf:"),
+        P("views/references.py", title="Assumptions & sources", icon=":material/menu_book:"),
+        P("views/viva.py", title="Viva prep", icon=":material/quiz:"),
+        P("views/report.py", title="PDF report", icon=":material/picture_as_pdf:"),
     ],
 }
 nav = st.navigation(pages, position="sidebar", expanded=True)
 with st.sidebar:
-    st.caption("ME372IA Vibrations & Acoustics · RVCE · Sem VII · 2026-27")
-    st.caption("Every result is **simulated** from published specs, ISO standards and stated assumptions.")
+    st.caption("ME372IA · RVCE · Sem VII · 2026-27  \nAll results simulated from published specs & ISO standards.")
 nav.run()
