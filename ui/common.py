@@ -33,20 +33,64 @@ h3 {font-size: 1.1rem !important;}
 """
 
 
+CARD_CSS = """
+<style>
+.cards {display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin: .3rem 0 1rem 0;}
+.card {border:1px solid #E3EAE6; border-radius:12px; padding:.85rem 1rem; background:#FFFFFF;
+  box-shadow: 0 1px 2px rgba(16,40,30,.04);}
+.card .lbl {font-size:.78rem; color:#5F6E67; text-transform:uppercase; letter-spacing:.03em; font-weight:600;}
+.card .val {font-size:1.65rem; font-weight:700; color:#16241E; margin-top:.15rem; line-height:1.2;}
+.card .val small {font-size:.95rem; font-weight:500; color:#5F6E67;}
+.card .note {font-size:.82rem; color:#5F6E67; margin-top:.25rem;}
+.pill {display:inline-block; border-radius:999px; padding:1px 9px; font-size:.75rem; font-weight:600; margin-top:.35rem;}
+.good {background:#E3F4EC; color:#0B6E4F;} .warn {background:#FFF1DC; color:#8A4B00;} .bad {background:#FBE4E6; color:#9B1C2C;}
+.neutral {background:#EEF2F8; color:#2F5DA8;}
+.lead {font-size:1.05rem; color:#33433C; margin:-.2rem 0 .8rem 0; line-height:1.5;}
+.simtag {display:inline-block; font-size:.72rem; color:#8A4B00; background:#FFF4E5; border-radius:6px; padding:1px 7px;
+  margin-left:.4rem; vertical-align: middle; font-weight:600;}
+.kicker {font-size:.75rem; font-weight:700; color:#0B6E4F; letter-spacing:.06em; text-transform:uppercase;}
+</style>
+"""
+
+
 def setup_page():
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(CSS + CARD_CSS, unsafe_allow_html=True)
 
 
 def header(title: str, unit: str | None = None, subtitle: str | None = None, simulated: bool = True):
-    tag = f'<span class="unit-tag">{unit}</span>' if unit else ""
-    st.markdown(f"{tag}", unsafe_allow_html=True)
+    if unit:
+        st.markdown(f'<div class="kicker">{unit}</div>', unsafe_allow_html=True)
     st.title(title)
-    if subtitle:
-        st.caption(subtitle)
-    if simulated:
-        st.markdown('<span class="sim-badge">SIMULATED — no physical measurements; '
-                    'inputs from published specs, standards and stated assumptions</span>',
-                    unsafe_allow_html=True)
+    if subtitle or simulated:
+        sim = '<span class="simtag">SIMULATED</span>' if simulated else ""
+        st.markdown(f'<div class="lead">{subtitle or ""}{sim}</div>', unsafe_allow_html=True)
+
+
+def tone_for_comfort(verdict: str) -> str:
+    v = verdict.lower()
+    if v.startswith("not") or v.startswith("a little"):
+        return "good"
+    if v.startswith("fairly") or v == "uncomfortable":
+        return "warn"
+    return "bad"
+
+
+def cards(items):
+    """items: list of dicts {label, value, unit?, note?, pill?, tone?}."""
+    html = ['<div class="cards">']
+    for it in items:
+        unit = f" <small>{it['unit']}</small>" if it.get("unit") else ""
+        note = f'<div class="note">{it["note"]}</div>' if it.get("note") else ""
+        pill = f'<div><span class="pill {it.get("tone", "neutral")}">{it["pill"]}</span></div>' if it.get("pill") else ""
+        html.append(f'<div class="card"><div class="lbl">{it["label"]}</div><div class="val">{it["value"]}{unit}</div>{pill}{note}</div>')
+    html.append("</div>")
+    st.markdown("".join(html), unsafe_allow_html=True)
+
+
+def study(options, key, default=None):
+    """One-at-a-time study selector (keeps each page focused)."""
+    sel = st.segmented_control("Study", options, default=default or options[0], key=key, label_visibility="collapsed")
+    return sel or default or options[0]
 
 
 def fig_layout(fig: go.Figure, title: str | None = None, xlab: str | None = None, ylab: str | None = None,
