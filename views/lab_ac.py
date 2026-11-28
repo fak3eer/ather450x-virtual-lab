@@ -164,12 +164,14 @@ the Nyquist frequency — visible above ≈ 8 kHz at 48 kHz sampling.""",
         r_["Class 1 OK"] = bool(tol[1] <= r_["Deviation (dB)"] <= tol[0])
     piv = {}
     for r_ in rows:
-        d = piv.setdefault(r_["f (Hz)"], {"f (Hz)": r_["f (Hz)"]})
-        d[f"{r_['Network']} measured (dB)"] = r_["Measured (dB)"]
-        d.setdefault("Class 1", "✅")
+        d = piv.setdefault(r_["f (Hz)"], {"f (Hz)": r_["f (Hz)"], "_fail": []})
+        d[f"{r_['Network']} (dB)"] = round(r_["Measured (dB)"], 1) + 0.0
         if not r_["Class 1 OK"]:
-            d["Class 1"] = "⚠️ " + (d["Class 1"].replace("✅", "").replace("⚠️ ", "") + r_["Network"]).strip()
-    table(list(piv.values()), {"f (Hz)": "{:g}", "A measured (dB)": "{:+.1f}", "B measured (dB)": "{:+.1f}", "C measured (dB)": "{:+.1f}"})
+            d["_fail"].append(r_["Network"])
+    for d in piv.values():
+        fails = d.pop("_fail")
+        d["Class 1"] = "✅" if not fails else "⚠️ " + ", ".join(fails)
+    table(list(piv.values()), {"f (Hz)": "{:g}", "A (dB)": "{:+.1f}", "B (dB)": "{:+.1f}", "C (dB)": "{:+.1f}"})
     result_box("All three networks match the analytic curves within 0.1 dB up to 4 kHz; above 8 kHz the bilinear transform "
                "warps the response (larger error at lower sampling rates) — why real digital SLMs over-sample or pre-warp.")
     viva([("Why is A-weighting used for hearing-damage limits?", "It correlates well with NIHL risk and annoyance for typical broadband noise, despite being derived for 40 phon."),
