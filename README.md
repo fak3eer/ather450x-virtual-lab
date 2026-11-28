@@ -29,7 +29,7 @@ eight Part-B experiments as an interactive virtual lab.
 | Unit IV | Acoustics fundamentals & motor whine (playable audio) | c, λ, k, p, u, I, e, spherical waves, directivity, dB, bands, A/B/C |
 | Unit V | Noise measurement & control | SLM, intensity probe, octave analyser, dosimeter, sound power, control, absorption, insulation |
 | Part B | Labs 1–4 (plate modal tests, shaker FRF) · Labs 5–8 (SLM calibration, SPL vs distance, noise control, weighting networks) + live microphone | all 8 experiments |
-| Supporting | Validation (pass/fail) · Equations · Assumptions & references · Viva prep (30 Q&A) · PDF report | — |
+| Resources | Validation (pass/fail) · Sources & equations · Viva prep (30 Q&A) · PDF report | — |
 
 ## Code layout
 

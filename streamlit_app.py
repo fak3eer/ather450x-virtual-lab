@@ -40,10 +40,9 @@ pages = {
         P("views/lab_vib.py", title="Labs 1–4 · Vibration", icon=":material/science:"),
         P("views/lab_ac.py", title="Labs 5–8 · Acoustics", icon=":material/mic:"),
     ],
-    "Supporting": [
+    "Resources": [
         P("views/validation.py", title="Validation", icon=":material/fact_check:"),
-        P("views/equations.py", title="Equations", icon=":material/function:"),
-        P("views/references.py", title="Assumptions & sources", icon=":material/menu_book:"),
+        P("views/references.py", title="Sources & equations", icon=":material/menu_book:"),
         P("views/viva.py", title="Viva prep", icon=":material/quiz:"),
         P("views/report.py", title="PDF report", icon=":material/picture_as_pdf:"),
     ],
