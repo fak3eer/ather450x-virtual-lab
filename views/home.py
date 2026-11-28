@@ -69,4 +69,4 @@ with st.expander("How to use"):
     st.markdown("Use the sidebar. Every page starts with its result. Move the sliders to explore, and open **Details** "
                 "for theory and equations. **Presentation** runs the 10-minute viva. **Validation** shows each solver checked "
                 "against a closed-form answer. All numbers are simulated from Ather's published specs, ISO standards and "
-                "the stated assumptions, which you can check on **Assumptions & sources**.")
+                "the stated assumptions, which you can check on **Sources & equations**.")

@@ -162,7 +162,14 @@ the Nyquist frequency — visible above ≈ 8 kHz at 48 kHz sampling.""",
         r_["Deviation (dB)"] = r_["Measured (dB)"] - r_["Analytic (dB)"]
         tol = lab.CLASS1_TOL.get(r_["f (Hz)"] if r_["f (Hz)"] != 31.5 else 31.5, (np.inf, -np.inf))
         r_["Class 1 OK"] = bool(tol[1] <= r_["Deviation (dB)"] <= tol[0])
-    table(rows, {"f (Hz)": "{:g}", "Measured (dB)": "{:+.2f}", "Analytic (dB)": "{:+.2f}", "Deviation (dB)": "{:+.2f}"}, height=380)
+    piv = {}
+    for r_ in rows:
+        d = piv.setdefault(r_["f (Hz)"], {"f (Hz)": r_["f (Hz)"]})
+        d[f"{r_['Network']} measured (dB)"] = r_["Measured (dB)"]
+        d.setdefault("Class 1", "✅")
+        if not r_["Class 1 OK"]:
+            d["Class 1"] = "⚠️ " + (d["Class 1"].replace("✅", "").replace("⚠️ ", "") + r_["Network"]).strip()
+    table(list(piv.values()), {"f (Hz)": "{:g}", "A measured (dB)": "{:+.1f}", "B measured (dB)": "{:+.1f}", "C measured (dB)": "{:+.1f}"})
     result_box("All three networks match the analytic curves within 0.1 dB up to 4 kHz; above 8 kHz the bilinear transform "
                "warps the response (larger error at lower sampling rates) — why real digital SLMs over-sample or pre-warp.")
     viva([("Why is A-weighting used for hearing-damage limits?", "It correlates well with NIHL risk and annoyance for typical broadband noise, despite being derived for 40 phon."),

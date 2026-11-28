@@ -121,7 +121,7 @@ else:
             "pill": f"−{Lride-Lfix:.1f} dB", "tone": "good"}])
     table(rows, {"dB": "{:.1f}"})
     st.caption("Receiver fixes (ear protection) work best because wind noise dominates. Motor fixes barely change the total. "
-               "Basis and sources for each fix are on Assumptions & sources.")
+               "Basis and sources for each fix are on Sources & equations.")
     with st.expander("Insulation & absorption calculators"):
         c1, c2 = st.columns(2)
         with c1:

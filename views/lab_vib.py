@@ -81,8 +81,9 @@ imaginary part at many points maps out the mode shape (nodal lines = zero respon
                      "Meas. vs theory %": 100 * (meas[i] - res["f"][i]) / res["f"][i],
                      "Ritz vs Leissa %": 100 * (res["f"][i] - fl) / fl if square else np.nan})
     st.markdown("**Observation table**")
-    table(rows, {"Theory: Ritz (Hz)": "{:.2f}", "Textbook: Leissa (Hz)": "{:.2f}",
-                 "Simulated measurement (Hz)": "{:.2f}", "Meas. vs theory %": "{:+.2f}", "Ritz vs Leissa %": "{:+.2f}"})
+    show_rows = [{"Mode": r["Mode"], "Theory (Hz)": r["Theory: Ritz (Hz)"], "Measured (Hz)": r["Simulated measurement (Hz)"],
+                  "Difference": r["Meas. vs theory %"], "Textbook, Leissa (Hz)": r["Textbook: Leissa (Hz)"]} for r in rows]
+    table(show_rows, {"Theory (Hz)": "{:.1f}", "Measured (Hz)": "{:.1f}", "Difference": "{:+.2f} %", "Textbook, Leissa (Hz)": "{:.1f}"})
     st.caption(f"Δf = {df:.2f} Hz. A blank measurement means that mode sits on a nodal line at this hammer/sensor point.")
     c1, c2 = st.columns([1.3, 1])
     with c1:
