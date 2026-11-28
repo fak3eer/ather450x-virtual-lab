@@ -219,6 +219,6 @@ def build_pdf(logo_png: str | None = None) -> bytes:
     pdf.h1("References")
     for k, v in prm.REFERENCES.items():
         pdf.body(f"[{k}] {v}", 8)
-    pdf.body("Governing equations are listed in full (with symbol definitions) on the Equations page of the app: "
+    pdf.body("Governing equations are listed in full (with symbol definitions) on the Sources & equations page of the app: "
              + ", ".join(EQUATIONS.keys()) + ".", 8)
     return bytes(pdf.output())
