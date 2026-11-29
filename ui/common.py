@@ -160,3 +160,28 @@ def play_button_layout(fig, frame_ms=60):
                                                       args=[[None], dict(frame=dict(duration=0, redraw=False),
                                                                          mode="immediate")])])])
     return fig
+
+
+ANSWER_CSS = """
+<style>
+.block-container {max-width: 1080px; padding-top: 2.2rem;}
+.q-kicker {font-size:.74rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#0B6E4F; margin-bottom:.15rem;}
+.q-title {font-size:2.05rem; font-weight:750; line-height:1.15; color:#12201A; margin:0 0 .55rem 0;}
+.q-answer {font-size:1.22rem; line-height:1.5; color:#24332C; margin:0 0 1.1rem 0; max-width: 46rem;}
+.q-answer b {color:#0B6E4F;}
+.more {font-size:.8rem; color:#7A8781; margin-top:1.2rem; border-top:1px solid #EEF2F0; padding-top:.6rem;}
+@media (max-width: 640px) {.q-title {font-size:1.55rem;} .q-answer {font-size:1.05rem;}}
+</style>
+"""
+
+
+def page(kicker: str, question: str, answer_html: str):
+    """Answer-first page head: small kicker, the question, then the answer in one sentence."""
+    st.markdown(ANSWER_CSS, unsafe_allow_html=True)
+    st.markdown(f'<div class="q-kicker">{kicker} <span class="simtag">SIMULATED</span></div>'
+                f'<div class="q-title">{question}</div><div class="q-answer">{answer_html}</div>', unsafe_allow_html=True)
+
+
+def more(where: str):
+    """Pointer to the documents for detail (theory, equations, tables, validation)."""
+    st.markdown(f'<div class="more">Theory, equations, tables and validation: {where}</div>', unsafe_allow_html=True)
