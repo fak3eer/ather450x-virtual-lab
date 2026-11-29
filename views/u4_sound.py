@@ -39,5 +39,5 @@ show(fig_layout(fig, "Speeding up from 5 to 70 km/h: each line is one motor tone
 with st.expander("Listen to the run-up"):
     st.audio(sig.wav_bytes(y2, fs2), format="audio/wav")
 st.caption("Synthesised from the motor's speed and gear ratio, not recorded.")
-more("Report §7 and slide 9. Covers speed of sound, pressure, intensity, spherical spreading, directivity, decibel "
+more("Report Sec. VI and slide 9. Covers speed of sound, pressure, intensity, spherical spreading, directivity, decibel "
      "arithmetic, octave bands and A/B/C weighting.")

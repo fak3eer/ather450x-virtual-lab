@@ -81,4 +81,4 @@ else:
             fig.update_xaxes(type="log", range=[np.log10(50), np.log10(fsr / 2)])
             show(fig_layout(fig, "Your sound's spectrum", "frequency (Hz)", "dB", 300, legend_top=False))
 
-more("Report §10 (Labs 5–8): aim, theory, apparatus, procedure, observation tables, results and viva questions.")
+more("Report Sec. VII (Table III) and slide 12.")

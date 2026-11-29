@@ -68,5 +68,5 @@ else:
                     "frequency (Hz)", "amplitude (m/s²)", 320, legend_top=False))
     st.caption("An accelerometer suits every 450X vibration: its natural frequency (kHz) is far above all of them.")
 
-more("Report §4 and slides 5–6. Covers harmonic and unbalance forcing, transmissibility, critical speed, vibrometer vs "
+more("Report Sec. III-B and slides 5–6. Covers harmonic and unbalance forcing, transmissibility, critical speed, vibrometer vs "
      "accelerometer, windowing and leakage.")

@@ -38,4 +38,4 @@ show(fig_layout(fig, "Rear of the scooter after being pushed down 20 mm", "time 
 
 with st.expander("Watch it bounce"):
     show(chain_animation([x], ["rear of scooter"], scale=8.0, n_frames=60, height=340))
-more("Report §3 and slide 4. Covers springs in series and parallel, spring mass (Rayleigh), log decrement and energy.")
+more("Report Sec. III-A and slide 4. Covers springs in series and parallel, spring mass (Rayleigh), log decrement and energy.")

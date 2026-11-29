@@ -59,4 +59,4 @@ else:
                     legend_top=False))
     st.caption("Coarser resolution blurs the peaks, so the measured damping comes out too high.")
 
-more("Report §9 (Labs 1–4): aim, theory, apparatus, procedure, observation tables, results and viva questions.")
+more("Report Sec. VII (Table III) and slide 11.")

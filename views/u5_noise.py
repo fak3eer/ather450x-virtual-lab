@@ -34,5 +34,5 @@ fig.add_hline(y=85, line_dash="dash", line_color="#9B1C2C", annotation_text="85 
 fig.update_yaxes(range=[50, 100])
 show(fig_layout(fig, "A 9-hour delivery day, by activity", None, "level at the ear (dB(A))", 320, legend_top=False))
 st.caption("Best fix: ear protection (10–12 dB). Sealing the helmet adds about 5 dB. Making the motor quieter barely helps.")
-more("Report §8 and slide 10. Covers the sound level meter, intensity probe, octave analyser, ISO 3744 sound power, "
+more("Report Sec. VI and slide 10. Covers the sound level meter, intensity probe, octave analyser, ISO 3744 sound power, "
      "noise effects on people, absorption and the mass law.")

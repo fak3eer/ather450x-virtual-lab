@@ -54,5 +54,5 @@ else:
     st.caption(f"Solved four ways: exact eigenvalues, matrix iteration and Stodola agree exactly ({r1['Exact eigen (Hz)']:.3f} Hz). "
                f"Dunkerley's quick estimate is {abs(r1['Dunkerley error %']):.0f} % low, as expected for a lower bound.")
 
-more("Report §5–6 and slides 7–8. Covers influence coefficients, matrix iteration, Stodola and Dunkerley, ISO 8608 roads, "
+more("Report Secs. IV–V and slides 7–8. Covers influence coefficients, matrix iteration, Stodola and Dunkerley, ISO 8608 roads, "
      "the ISO 2631 Wk weighting, and the suspension design trade-off.")
