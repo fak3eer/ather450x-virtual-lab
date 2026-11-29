@@ -18,18 +18,21 @@ eight Part-B experiments as an interactive virtual lab.
 > unsprung masses, motor pole/slot count) are engineering assumptions, each listed with a justification on the
 > *Assumptions & references* page.
 
-## Pages
+## The app (answer-first)
 
-| Section | Page | Syllabus |
+Eight pages, each answering one question in one sentence, with at most three key numbers, one chart and one or two controls.
+Theory, equations, observation tables, validation and viva material live in the **report**, the **slides** and the **poster**.
+
+| Page | Question | Syllabus |
 |---|---|---|
-| Start | Home (headline answer, team, syllabus map), Presentation mode (12 slides + notes) | — |
-| Unit I | Free vibration of the rear suspension | springs in series/parallel, spring mass, damping, log decrement, energy |
-| Unit II | Forced vibration & isolation · Whirling of the motor shaft · Vibration instruments & FFT | harmonic, unbalance, base excitation, transmissibility, critical speed, vibrometer/accelerometer, FFT |
-| Unit III | 2-/3-DOF models (exact, matrix iteration, Stodola, Dunkerley) · Road ride & ISO 2631 | influence coefficients, modes, ISO 8608, Wk, RMS/VDV/MTVV, design sweep |
-| Unit IV | Acoustics fundamentals & motor whine (playable audio) | c, λ, k, p, u, I, e, spherical waves, directivity, dB, bands, A/B/C |
-| Unit V | Noise measurement & control | SLM, intensity probe, octave analyser, dosimeter, sound power, control, absorption, insulation |
-| Part B | Labs 1–4 (plate modal tests, shaker FRF) · Labs 5–8 (SLM calibration, SPL vs distance, noise control, weighting networks) + live microphone | all 8 experiments |
-| Resources | Validation (pass/fail) · Sources & equations · Viva prep (30 Q&A) · PDF report | — |
+| Overview | How much does a 450X rider shake, and how loud is it? | — |
+| I · Suspension bounce | How does the rear suspension bounce? | Unit I |
+| II · Road, shaft & sensors | When does the suspension actually protect you? | Unit II |
+| III · Ride comfort | How rough is a ride on Bengaluru roads? | Unit III |
+| IV · Sound of the 450X | What does a 450X sound like? | Unit IV |
+| V · Rider noise exposure | Is a delivery rider's hearing at risk? | Unit V |
+| Labs 1–4 · Vibration | What are the plate's natural frequencies? | Part B 1–4 |
+| Labs 5–8 · Acoustics | How do we measure and control sound? | Part B 5–8 |
 
 ## Code layout
 
@@ -42,7 +45,6 @@ core/                 physics only — no Streamlit imports
   acoustics.py noise.py  Units IV–V
   plates.py lab.py    Part B (Rayleigh–Ritz plates, impact/shaker FRF, SLM, rooms, weighting networks)
   validation.py       analytical-vs-numerical checks (shown in app, asserted in tests)
-  report.py           PDF export
 ui/                   layout, cached wrappers, animations (no physics)
 views/                one file per page (calls core/ only)
 tests/                pytest: solver tests + page smoke tests

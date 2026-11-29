@@ -14,37 +14,17 @@ setup_page()
 
 P = st.Page
 pages = {
-    "Start": [
-        P("views/home.py", title="Home", icon=":material/home:", default=True),
-        P("views/presentation.py", title="Presentation", icon=":material/slideshow:"),
+    "": [P("views/home.py", title="Overview", icon=":material/home:", default=True)],
+    "Syllabus units": [
+        P("views/u1_bounce.py", title="I · Suspension bounce", icon=":material/vibration:"),
+        P("views/u2_shake.py", title="II · Road, shaft & sensors", icon=":material/waves:"),
+        P("views/u3_ride.py", title="III · Ride comfort", icon=":material/two_wheeler:"),
+        P("views/u4_sound.py", title="IV · Sound of the 450X", icon=":material/graphic_eq:"),
+        P("views/u5_noise.py", title="V · Rider noise exposure", icon=":material/hearing:"),
     ],
-    "Unit I · Free SDOF": [
-        P("views/u1_free.py", title="Free vibration", icon=":material/vibration:"),
-    ],
-    "Unit II · Forced SDOF": [
-        P("views/u2_forced.py", title="Forced vibration", icon=":material/waves:"),
-        P("views/u2_whirl.py", title="Shaft whirling", icon=":material/autorenew:"),
-        P("views/u2_instruments.py", title="Instruments & FFT", icon=":material/monitor_heart:"),
-    ],
-    "Unit III · Multi-DOF": [
-        P("views/u3_mdof.py", title="Multi-DOF methods", icon=":material/account_tree:"),
-        P("views/u3_ride.py", title="Road ride comfort", icon=":material/two_wheeler:"),
-    ],
-    "Unit IV · Acoustics": [
-        P("views/u4_acoustics.py", title="Acoustics & motor whine", icon=":material/graphic_eq:"),
-    ],
-    "Unit V · Noise": [
-        P("views/u5_noise.py", title="Noise & control", icon=":material/hearing:"),
-    ],
-    "Part B · Virtual Lab": [
+    "Virtual lab": [
         P("views/lab_vib.py", title="Labs 1–4 · Vibration", icon=":material/science:"),
         P("views/lab_ac.py", title="Labs 5–8 · Acoustics", icon=":material/mic:"),
-    ],
-    "Resources": [
-        P("views/validation.py", title="Validation", icon=":material/fact_check:"),
-        P("views/references.py", title="Sources & equations", icon=":material/menu_book:"),
-        P("views/viva.py", title="Viva prep", icon=":material/quiz:"),
-        P("views/report.py", title="PDF report", icon=":material/picture_as_pdf:"),
     ],
 }
 nav = st.navigation(pages, position="sidebar", expanded=True)
